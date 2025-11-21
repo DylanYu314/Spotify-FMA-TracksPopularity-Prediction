@@ -1,0 +1,2 @@
+Model,Train Samples,Val Samples,Test Samples,Batch Size,Epochs Trained,Training Time (min),Best Val Accuracy,Test Accuracy,Test F1
+cnn_test,808,89,100,4,8,0.3873719573020935,0.449438214302063,0.39,0.1870503597122302

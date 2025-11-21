@@ -1,0 +1,19 @@
+DATA QUALITY SUMMARY
+================================================================================
+
+Dataset Shape: 8,389 rows × 565 columns
+Target Variable: track_popularity
+Target Skewness: 24.0007
+Target Outliers: 845 (10.07%)
+
+Issues Identified:
+  1. Missing Values: 26 columns affected
+     - 13 columns with ≥80% missing (dropping)
+  3. Target Skewness: 24.00 (highly skewed, consider log transform)
+  4. Target Outliers: 10.1% (consider robust methods)
+  5. Multicollinearity: 1 highly correlated feature pairs
+  6. Low Predictive Power: 527 features with |r| < 0.1 (dropping)
+
+Features to Drop: 13
+Features to Keep: 2
+Estimated Final Features: 551

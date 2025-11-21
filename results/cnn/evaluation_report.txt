@@ -1,0 +1,48 @@
+
+======================================================================
+CNN MODEL EVALUATION REPORT
+======================================================================
+
+Model: cnn_fma_production
+Date: 2025-11-20 02:30:41
+
+DATASET:
+  Test samples: 100
+  Class distribution:
+popularity_class
+High      25
+Low       39
+Medium    36
+
+OVERALL PERFORMANCE:
+  Accuracy:           0.3800
+  F1-Score (macro):   0.2832
+  Precision (macro):  0.2608
+  Recall (macro):     0.3333
+  AUC (macro):        0.5221
+
+PER-CLASS PERFORMANCE:
+ Class  True Samples  Predicted  Correct  Precision   Recall  F1-Score
+   Low            39         68       26   0.382353 0.666667  0.485981
+Medium            36         30       12   0.400000 0.333333  0.363636
+  High            25          2        0   0.000000 0.000000  0.000000
+
+ERROR ANALYSIS:
+  Total errors: 62 / 100 (62.00%)
+  Mean prediction confidence: 0.3908
+
+COMPARISON WITH BASELINE:
+  Baseline accuracy: 0.4500
+  CNN accuracy:      0.3800
+  Improvement:       -0.0700 (-15.6%)
+
+FILES GENERATED:
+  - confusion_matrices.png
+  - prediction_distribution.png
+  - roc_curves.png
+  - baseline_vs_cnn.png
+  - classification_report.csv
+  - per_class_metrics.csv
+  - evaluation_summary.csv
+
+======================================================================

@@ -1,0 +1,495 @@
+QUICK START GUIDE
+Hip-Hop Track Popularity Prediction Pipeline
+
+================================================================================
+AUTOMATED DATA PIPELINE (MANDATORY)
+================================================================================
+
+Run the complete data preparation pipeline:
+
+    make all
+
+This will automatically:
+  1. Install Python packages (requirements.txt)
+  2. Download Spotify dataset from Kaggle
+  3. Preprocess Spotify data:
+     - Filter Hip-Hop tracks only
+     - Engineer artist features
+     - Create 3-class popularity target (Low/Medium/High)
+     - Split train/test (80/20, stratified)
+     - Generate scaled and unscaled versions
+  4. Download FMA dataset (audio + metadata)
+  5. Convert FMA MP3 files → spectrograms (IMPORTANT: Run first!)
+     - Generate log-mel spectrograms (128×1293)
+     - Save as .npy files for efficient loading
+  6. Preprocess FMA metadata:
+     - Extract 525 features (7 metadata + 518 audio)
+     - Create 3-class popularity target
+     - Use FMA's official train/test split (88/12)
+     - Generate scaled and unscaled versions
+
+CRITICAL ORDER: Spectrograms must be generated BEFORE FMA metadata
+preprocessing when using fair mode (997 tracks for CNN comparison).
+
+After completion, you'll see:
+  ✅ Data pipeline completed
+  📁 Data output locations
+  📊 Pre-trained model locations
+  📓 Evaluation notebook paths
+
+  And prompts asking if you want to:
+    - Train models (optional)
+    - Evaluate models (optional)
+
+================================================================================
+VIEW ALL COMMANDS
+================================================================================
+
+To see all available commands:
+
+    make help
+
+Main commands:
+  - make all              → Run data pipeline (mandatory)
+  - make install          → Install dependencies only
+  - make spotify          → Spotify pipeline only
+  - make fma              → FMA pipeline only
+  - make train            → Train all models (optional)
+  - make evaluate         → Evaluate all models (optional)
+  - make clean            → Remove processed data
+  - make clean-all        → Remove ALL data
+
+================================================================================
+OUTPUT FILES AFTER 'make all'
+================================================================================
+
+SPOTIFY DATASET (for Traditional ML):
+-------------------------------------
+data/processed/
+  ├── X_train.csv          # Raw features (13 columns)
+  ├── X_test.csv
+  ├── X_train_scaled.csv   # Scaled features (StandardScaler)
+  ├── X_test_scaled.csv
+  ├── y_train.csv          # Target: Low/Medium/High
+  └── y_test.csv
+
+models/
+  ├── spotify/             # Trained Spotify models (pre-trained)
+  ├── scaler.pkl           # StandardScaler for normalization
+  └── kmeans_k3.pkl        # K-Means clustering model (optional)
+
+results/
+  ├── kmeans_train_clusters.csv
+  ├── kmeans_test_clusters.csv
+  ├── kmeans_metrics.txt
+  └── kmeans_vs_popularity.csv
+
+
+FMA DATASET (for Traditional ML + CNN):
+---------------------------------------
+data/processed/FMA/
+  ├── X_train.csv          # Raw features (525 columns)
+  ├── X_test.csv
+  ├── X_train_scaled.csv   # Scaled features (StandardScaler)
+  ├── X_test_scaled.csv
+  ├── y_train.csv          # Target: Low/Medium/High
+  └── y_test.csv
+
+data/processed/fma_spectrograms/
+  └── *.npy                # Spectrogram arrays (997 files, ~1MB each)
+                           # Shape: (128, 1293) per file
+
+models/
+  ├── fma/                 # Trained FMA models (pre-trained)
+  ├── cnn/                 # Trained CNN models (pre-trained)
+  ├── fma_scaler.pkl       # StandardScaler (full mode)
+  └── fma_fair_scaler.pkl  # StandardScaler (fair mode)
+
+data/raw/FMA/
+  ├── fma_small/           # MP3 audio files (8,000 tracks)
+  └── fma_metadata/        # CSV files (tracks, features, genres, etc.)
+
+================================================================================
+FMA PREPROCESSING MODES
+================================================================================
+
+IMPORTANT: Spectrograms must be generated BEFORE metadata preprocessing
+           when using fair mode!
+
+Correct order:
+  1. make fma_spectrograms    (creates spectrograms from MP3)
+  2. make fma_metadata        (processes metadata, filters to tracks with spectrograms)
+
+FMA has TWO preprocessing modes:
+
+1. FULL MODE (8,389 tracks) - For baseline ML models
+
+   make fma_metadata_full
+
+   Output files: X_train.csv, y_train.csv, fma_scaler.pkl
+   Use for: Training ML models on full Hip-Hop dataset
+
+2. FAIR MODE (997 tracks) - For CNN comparison
+
+   make fma_metadata_fair
+
+   Output files: X_train_fair.csv, y_train_fair.csv,
+                 spectrogram_labels.csv, fma_fair_scaler.pkl
+   Use for: Fair comparison between CNN and ML models
+            (only tracks that have spectrograms)
+
+The default 'make all' asks which mode you want.
+
+================================================================================
+DATASET COMPARISON
+================================================================================
+
+                 SPOTIFY          FMA (FULL)       FMA (FAIR)
+                 -------          ----------       ----------
+Tracks:          10,295           8,389            997
+Features:        13               525              525
+Target:          popularity       track_listens    track_listens
+Classes:         3 (L/M/H)        3 (L/M/H)        3 (L/M/H)
+Split:           80/20            88/12            88/12
+Spectrograms:    No               No               Yes (997)
+
+Feature Breakdown:
+  Spotify:  10 audio + 3 artist features
+  FMA:      518 audio + 7 metadata features
+
+Use Cases:
+  Spotify:      Lightweight models, metadata-based prediction
+  FMA (Full):   Rich feature set for ML models
+  FMA (Fair):   Direct CNN vs ML comparison
+
+================================================================================
+TRAINING MODELS (OPTIONAL)
+================================================================================
+
+Pre-trained models are already available in models/ directory.
+Training is ONLY needed if you want to:
+  - Experiment with different hyperparameters
+  - Try different architectures
+  - Retrain on modified data
+
+Training Commands:
+------------------
+make train              # Train all (asks consent for each)
+make train_spotify      # Train Spotify models (via notebook)
+make train_fma          # Train FMA models (via notebook)
+make train_cnn          # Train CNN (2+ hours, asks consent)
+
+For Spotify/FMA models:
+  - Training is done interactively in Jupyter notebooks
+  - Open notebooks/03_evaluate_spotify_models.ipynb
+  - Open notebooks/04_evaluate_fma_models.ipynb
+  - Run training cells manually
+
+For CNN:
+  - Automatically converts notebook to Python script
+  - Runs training (takes 2+ hours depending on hardware)
+  - Saves model to models/cnn/
+
+Training Tips:
+--------------
+1. Always use random_state=2025 for reproducibility
+2. Add class_weight='balanced' to handle class imbalance
+3. Choose correct data:
+   - Tree models: Use X_train.csv (unscaled)
+   - Distance models: Use X_train_scaled.csv
+
+================================================================================
+EVALUATING MODELS (OPTIONAL)
+================================================================================
+
+Evaluation uses Jupyter notebooks that are automatically executed.
+
+Evaluation Commands:
+-------------------
+make evaluate           # Evaluate all (asks consent for each)
+make eval_spotify       # Evaluate Spotify models
+make eval_fma           # Evaluate FMA models
+make eval_cnn           # Evaluate CNN model
+make compare_models     # Compare CNN vs baseline (FMA only)
+
+Each command:
+  1. Asks for your consent
+  2. Executes the corresponding notebook
+  3. Saves results as *_executed.ipynb
+  4. Shows results location
+
+Output Files:
+-------------
+notebooks/03_evaluate_spotify_models_executed.ipynb
+notebooks/04_evaluate_fma_models_executed.ipynb
+notebooks/05_evaluate_cnn_model_executed.ipynb
+notebooks/06_cnn_vs_baseline_comparison_executed.ipynb  # CNN vs ML comparison
+
+These contain:
+  - Accuracy, precision, recall, F1-scores
+  - Confusion matrices
+  - Classification reports
+  - Model comparisons
+  - Performance visualizations
+
+================================================================================
+WHICH DATA TO USE? SCALED vs RAW
+================================================================================
+
+Tree-Based Models (Random Forest, XGBoost, Decision Tree):
+  ✓ Use X_train.csv (raw/unscaled)
+  ✓ Add class_weight='balanced'
+  ✓ No normalization needed
+
+Distance-Based Models (KNN, SVM):
+  ✓ Use X_train_scaled.csv
+  ✓ Features normalized (mean=0, std=1)
+  ✓ Add class_weight='balanced' (if supported)
+
+Neural Networks (MLP):
+  ✓ Use X_train_scaled.csv
+  ✓ Manual class weights in fit()
+  ✓ Required for gradient descent
+
+Linear Models (Logistic Regression):
+  ✓ Use X_train_scaled.csv
+  ✓ Add class_weight='balanced'
+  ✓ Improves convergence
+
+Naive Bayes:
+  ✓ Use X_train.csv or X_train_scaled.csv (either works)
+  ✓ No class_weight parameter (uses priors)
+
+CNN (Convolutional Neural Network):
+  ✓ Use spectrograms: data/processed/fma_spectrograms/*.npy
+  ✓ Load with: np.load('path/to/spectrogram.npy')
+  ✓ Input shape: (128, 1293, 1)
+  ✓ Already normalized per-sample in data generator
+
+================================================================================
+FEATURE COUNTS
+================================================================================
+
+SPOTIFY (13 features):
+----------------------
+Audio Features (10):
+  - acousticness, danceability, duration_ms, energy
+  - instrumentalness, liveness, loudness, speechiness
+  - tempo, valence
+
+Artist Features (3):
+  - artist_avg_popularity   (average popularity across artist's tracks)
+  - artist_std_popularity   (consistency of artist's popularity)
+  - artist_track_count      (total tracks by that artist)
+
+
+FMA (525 features):
+-------------------
+Metadata (7):
+  - album_comments, album_tracks
+  - artist_comments
+  - track_bit_rate, track_comments, track_duration
+
+Audio Features (518):
+  - chroma (252 features)   → Pitch class profiles
+  - mfcc (140 features)     → Mel-frequency cepstral coefficients
+  - spectral (70 features)  → Spectral centroid, rolloff, etc.
+  - tonnetz (42 features)   → Tonal centroid features
+  - rmse (7 features)       → Root mean square energy
+  - zcr (7 features)        → Zero crossing rate
+
+================================================================================
+HANDLING CLASS IMBALANCE
+================================================================================
+
+Both datasets use Equal-Frequency Binning for balanced classes:
+  - Spotify: {Low: 37.5%, Medium: 30.9%, High: 31.6%}
+  - FMA:     {Low: ~33%, Medium: ~33%, High: ~33%}
+
+Despite balanced binning, always add class_weight='balanced':
+
+Example:
+    from sklearn.ensemble import RandomForestClassifier
+
+    model = RandomForestClassifier(
+        n_estimators=100,
+        class_weight='balanced',  # Automatically adjusts weights
+        random_state=2025
+    )
+    model.fit(X_train, y_train)
+
+This automatically adjusts weights inversely proportional to class frequencies,
+helping with any remaining imbalance.
+
+================================================================================
+CLUSTERING ANALYSIS (K-MEANS)
+================================================================================
+
+K-Means clustering is performed automatically during Spotify preprocessing
+(when using --kmeans flag, which is default in make all).
+
+For FMA, run separate clustering analysis:
+
+    python scripts/kmean_fma.py
+
+This explores different k values (k=2,3,4,5) and compares:
+  - K-Means: Natural clusters (better metrics, imbalanced)
+  - EFB:     Balanced classes (lower metrics, better for ML)
+
+Results saved to:
+  - results/fma_kmeans_analysis.txt
+  - results/fma_kmeans_k3_assignments.csv
+  - results/fma_kmeans_visualization.png
+
+Key Insight:
+  K-Means finds natural groupings but creates severe class imbalance.
+  Equal-Frequency Binning (EFB) is preferred for ML classification.
+
+================================================================================
+MEMORY-SAVING OPTIONS (FOR CNN)
+================================================================================
+
+If you face memory issues during CNN training:
+
+1. Use the data generator (already implemented)
+   - Loads batches on-the-fly instead of all data at once
+   - Reduces memory from ~500MB to ~16MB
+
+2. Reduce batch size in training:
+   - Default: 32
+   - Try: 16, 8, or even 4
+
+3. Use 'light' CNN architecture instead of 'standard'
+   - Located in: scripts/cnn_model.py
+   - ~75% fewer parameters
+
+4. Last resort: Downsample spectrograms
+
+   make fma_downsample
+
+   - Reduces 128×1293 → 64×650 (~75% less memory)
+   - Only do this if options 1-3 don't help
+
+================================================================================
+REPRODUCIBILITY
+================================================================================
+
+For consistent results across all team members:
+
+1. Use fixed random_state=2025 in ALL models:
+
+   RandomForestClassifier(random_state=2025)
+   train_test_split(random_state=2025)
+
+2. Same preprocessing pipeline (via make all)
+
+3. Same train/test splits (automatically handled)
+
+4. Save models to models/ directory:
+
+   import joblib
+   joblib.dump(model, 'models/spotify/random_forest.pkl')
+
+5. Document all hyperparameters in notebooks
+
+================================================================================
+DIRECTORY STRUCTURE
+================================================================================
+
+project/
+├── scripts/              → Data processing Python scripts
+├── notebooks/            → Jupyter notebooks (EDA, training, evaluation)
+├── data/                 → Data files (created by pipeline)
+│   ├── raw/             → Downloaded datasets
+│   ├── processed/       → Preprocessed data
+│   └── splits/          → Train/test splits
+├── models/              → Trained models
+│   ├── spotify/         → Spotify ML models
+│   ├── fma/             → FMA ML models
+│   └── cnn/             → CNN models
+├── results/             → Evaluation results and plots
+├── documentation/       → Weekly progress reports
+├── Makefile             → Automation commands
+└── requirements.txt     → Python dependencies
+
+================================================================================
+CLEAN UP
+================================================================================
+
+Remove processed data only (keeps raw data and models):
+    make clean
+
+Remove ALL data (including raw downloads):
+    make clean-all
+
+Verify current structure:
+    make verify_structure
+
+================================================================================
+CNN vs BASELINE MODEL COMPARISON
+================================================================================
+
+The comparison notebook (06_cnn_vs_baseline_comparison.ipynb) provides
+a direct performance comparison between:
+
+  • CNN: Trained on spectrograms (128×1293 images)
+  • Baseline ML: Trained on 525 extracted audio features
+
+Fair Comparison Setup:
+  - Both use the SAME 997 FMA tracks (fair mode)
+  - Both use the SAME train/test split
+  - Both predict the same 3 popularity classes
+
+To run comparison:
+    make compare_models
+
+Output:
+  - results/cnn_vs_baseline_results.csv       (metrics table)
+  - results/per_class_results.csv             (per-class F1 scores)
+  - results/cnn_vs_baseline_comparison.png    (accuracy bar chart)
+  - results/per_class_comparison.png          (class-wise comparison)
+
+The notebook shows:
+  ✓ Overall accuracy, precision, recall, F1 for all models
+  ✓ Bar charts comparing all models side-by-side
+  ✓ Per-class F1-score breakdown
+  ✓ Statistical summary and insights
+
+Key Question Answered:
+  Does CNN (learning from raw audio) outperform traditional ML models
+  (using hand-crafted features)?
+
+================================================================================
+TROUBLESHOOTING
+================================================================================
+
+Issue: "Kaggle API not configured"
+Solution:
+  1. Get API token from kaggle.com/account
+  2. Place kaggle.json in ~/.kaggle/
+  3. chmod 600 ~/.kaggle/kaggle.json
+
+Issue: "Memory error during CNN training"
+Solution: See MEMORY-SAVING OPTIONS section above
+
+Issue: "Spectrograms not found"
+Solution: Run 'make fma_spectrograms' separately
+
+Issue: "Module not found"
+Solution: Run 'make install' to install dependencies
+
+Issue: "Permission denied"
+Solution: Check file permissions, may need sudo for some operations
+
+================================================================================
+ADDITIONAL RESOURCES
+================================================================================
+
+- README.md: Project overview and structure
+- System Summaries: Detailed script documentation
+- Notebooks: Interactive analysis and training
+- Documentation folder: Weekly progress and detailed analysis
+
+For questions, contact team members via GitHub.
+
+================================================================================

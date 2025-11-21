@@ -1,0 +1,10 @@
+K-Means Clustering (k=3) Results
+==================================================
+
+Silhouette Score: 0.5694
+(Measures cluster separation, range -1 to 1, higher is better)
+
+Davies-Bouldin Index: 0.5307
+(Measures cluster compactness, lower is better)
+
+K-Means is fitted on the raw popularity scores (0–100).

@@ -1,0 +1,3 @@
+/home/dlen/F20DL/group-coursework-chiraq/data/raw/FMA/fma_small/fma_small/099/099134.mp3
+/home/dlen/F20DL/group-coursework-chiraq/data/raw/FMA/fma_small/fma_small/108/108925.mp3
+/home/dlen/F20DL/group-coursework-chiraq/data/raw/FMA/fma_small/fma_small/133/133297.mp3
